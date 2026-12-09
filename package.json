@@ -1,0 +1,7 @@
+{
+  "name": "yasno-widget",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
