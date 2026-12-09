@@ -84,6 +84,9 @@
   .widget[data-state=setup] .address h2 { white-space: normal; text-wrap: pretty; }
   .small[data-state=setup] .address h2 { font-size: 14px; }
   .meta { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.18; }
+  .medium .meta { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+  .medium .meta-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .medium .meta-version { flex: none; }
   .large .meta { margin-top: 5px; font-size: 12px; }
   .small .meta { margin: 0; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .event {
@@ -113,7 +116,10 @@
   .marker { position: absolute; z-index: 1; left: var(--now); top: -3px; bottom: -3px; width: 3px; transform: translateX(-50%); background: var(--marker); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--marker-edge); }
   .axis { grid-column: 2; display: flex; justify-content: space-between; color: var(--axis); font-size: 9px; line-height: 1; font-variant-numeric: tabular-nums; }
   .large .axis { font-size: 11px; }
-  .medium-intervals { display: flex; justify-content: center; column-gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .medium-ranges { display: grid; gap: 1px; margin-top: 4px; }
+  .medium-range-row { display: grid; grid-template-columns: 31px minmax(0, 1fr); align-items: center; gap: 5px; }
+  .medium-range-row > span { color: var(--muted); font-size: 10px; font-weight: 650; }
+  .medium-intervals { display: flex; column-gap: 5px; margin: 0; padding: 0; list-style: none; }
   .small-intervals { display: grid; justify-content: center; gap: 2px; margin: auto 0 0; padding: 0; list-style: none; }
   .small-intervals li, .medium-intervals li { display: flex; align-items: center; gap: 4px; color: var(--text); font-size: 11px; line-height: 12px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .small-intervals li { gap: 5px; font-size: 15px; line-height: 17px; }
@@ -167,7 +173,7 @@
   [data-device="ipad"] .small .timeline { row-gap: 3px; }
   [data-device="ipad"] .small-intervals { gap: 2px; }
   [data-device="ipad"] .small-intervals li { font-size: 12px; line-height: 13px; }
-  [data-device="ipad"] .medium-intervals { column-gap: 7px; margin-top: 3px; }
+  [data-device="ipad"] .medium-ranges { margin-top: 3px; }
   [data-device="ipad"] .medium-intervals li { font-size: 10.5px; line-height: 12px; }
   [data-device="ipad"] :is(.small-intervals, .medium-intervals) li::before { flex-basis: 3.5px; height: 3.5px; }
   [data-device="ipad"] .medium .timeline { grid-template-columns: 43px minmax(0, 1fr); gap: 3px 7px; }
@@ -211,6 +217,16 @@
   html[data-focus=large] .board { display: flex; border: 0; background: transparent; }
   html[data-focus=large] figcaption { display: none; }
   html[data-focus=large] .widget { width: var(--widget-width); }
+  .widget.medium[data-two-days] { --icon-size: 28px; gap: 3px; padding-block: 8px; }
+  [data-device="ipad"] .widget.medium[data-two-days] { --icon-size: 24px; gap: 1px; padding-block: 4px; }
+  [data-device="ipad"] .medium[data-two-days] .refresh-icon { width: 24px; height: 24px; }
+  .medium[data-two-days] .event { min-height: 19px; padding: 3px 8px; font-size: 11px; }
+  .medium[data-two-days] .timeline { row-gap: 2px; }
+  .medium[data-two-days] .bar { height: 9px; }
+  .medium[data-two-days] .medium-ranges { margin-top: 2px; }
+  .medium[data-two-days] .medium-range-row > span { line-height: 12px; }
+  .medium[data-two-days] .medium-intervals li { font-size: 11px; line-height: 13px; }
+  [data-device="ipad"] .medium[data-two-days] .medium-intervals li { font-size: 10px; line-height: 12px; }
 </style>
 </head>
 <body>
@@ -231,7 +247,7 @@
         <label><input type="radio" name="state" value="off"><span>Немає світла</span></label>
         <label><input type="radio" name="state" value="setup"><span>Без адреси</span></label>
       </fieldset>
-      <fieldset><legend>Графік у великому віджеті</legend>
+      <fieldset><legend>Дні графіка</legend>
         <label><input type="radio" name="days" value="today" checked><span>Лише сьогодні</span></label>
         <label><input type="radio" name="days" value="both"><span>Два дні</span></label>
       </fieldset>
@@ -320,6 +336,11 @@
     return hours + " год" + (minutes ? " " + minutes + " хв" : "");
   }
 
+  function mediumRow(label, day) {
+    return '<div class="medium-range-row"><span>' + label + '</span><ul class="medium-intervals">' +
+      intervalItems(day.windows) + '</ul></div>';
+  }
+
   function largeIntervals(today, tomorrow, showDurations) {
     const columns = [["Сьогодні", today]];
     if (tomorrow) columns.push(["Завтра", tomorrow]);
@@ -350,17 +371,21 @@
       widget.style.setProperty("--widget-width", width + "px");
       widget.style.setProperty("--widget-height", height + "px");
       const small = family === "small";
+      const medium = family === "medium";
       const large = family === "large" || family === "extra-large";
       const useCommonSample = ipad || large;
       const address = setup ? "Адресу не вказано" : useCommonSample ? "Приклад" : theme === "dark" ? "Офіс" : "Дім";
       const data = useCommonSample && state === "on" ? largeSample : sample[state];
-      const tomorrow = large && !setup && controls.elements.days.value === "both" ? sampleTomorrow : null;
+      const tomorrow = !small && !setup && controls.elements.days.value === "both" ? sampleTomorrow : null;
       const meta = setup ? (small ? "" : "Потрібне налаштування") :
         "черга 12.1" + (small ? " · оновл. 00:00" : " · оновлено 00:00");
+      const metaContent = medium ? '<span class="meta-info">' + meta +
+        '</span> <span class="meta-version">· v1.0.8</span>' : meta;
 
       widget.dataset.state = state;
+      widget.toggleAttribute("data-two-days", family === "medium" && Boolean(tomorrow));
       widget.innerHTML = '<div class="widget-head"><span class="status-icon" aria-hidden="true"><i class="icon bolt"></i></span>' +
-        '<div class="address"><h2 title="' + address + '">' + address + '</h2>' + (!small && meta ? '<p class="meta">' + meta + '</p>' : '') + '</div>' +
+        '<div class="address"><h2 title="' + address + '">' + address + '</h2>' + (!small && meta ? '<p class="meta">' + metaContent + '</p>' : '') + '</div>' +
         (small ? "" : '<span class="refresh-icon" aria-hidden="true"><i class="icon refresh"></i></span>') + '</div>' +
         (small && meta ? '<p class="meta">' + meta + '</p>' : '');
 
@@ -374,12 +399,14 @@
         widget.insertAdjacentHTML("beforeend", timeline(state, data, family, tomorrow));
         if (large) {
           widget.insertAdjacentHTML("beforeend", largeIntervals(data, tomorrow, family === "extra-large"));
+        } else if (!small) {
+          widget.insertAdjacentHTML("beforeend", '<div class="medium-ranges">' + mediumRow('сьог.:', data) +
+            (tomorrow ? mediumRow('зав.:', tomorrow) : '') + '</div>');
         } else {
-          const listClass = small ? "small-intervals" : "medium-intervals";
-          widget.insertAdjacentHTML("beforeend", '<ul class="' + listClass + '" aria-label="Сьогодні без світла">' + intervalItems(data.windows) + '</ul>');
+          widget.insertAdjacentHTML("beforeend", '<ul class="small-intervals" aria-label="Сьогодні без світла">' + intervalItems(data.windows) + '</ul>');
         }
       }
-      if (!small) widget.insertAdjacentHTML("beforeend", '<p class="version">v1.0.7</p>');
+      if (large) widget.insertAdjacentHTML("beforeend", '<p class="version">v1.0.8</p>');
     }
   }
   controls.addEventListener("change", render);

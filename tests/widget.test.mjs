@@ -116,7 +116,7 @@ globalThis.Font = {
   thin: fontStub, light: fontStub, regular: fontStub, medium: fontStub,
   semibold: fontStub, bold: fontStub, heavy: fontStub,
   boldSystemFont: () => ({}), semiboldSystemFont: size => ({ size }), mediumSystemFont: size => ({ size }),
-  regularSystemFont: () => ({}), lightSystemFont: () => ({}), systemFont: () => ({}),
+  regularSystemFont: size => ({ size }), lightSystemFont: () => ({}), systemFont: () => ({}),
 };
 
 function makeStack() {
@@ -228,7 +228,8 @@ assert(result.texts.includes("00:00–03:00"));
 // Three independent outage windows and a tomorrow-only interval.
 const continuous = fixture["20.1"];
 const ranges = ["04:00–07:00", "13:30–19:30", "22:30–24:00"];
-fixture["20.1"] = { ...continuous, today: day(kyivDate, [
+const waitingTomorrow = { ...continuous.tomorrow, status: "WaitingForSchedule", slots: [] };
+fixture["20.1"] = { ...continuous, tomorrow: waitingTomorrow, today: day(kyivDate, [
   { start: 240, end: 420, type: "Definite" },
   { start: 810, end: 1170, type: "Definite" },
   { start: 1350, end: 1440, type: "Definite" },
@@ -248,9 +249,10 @@ assert.deepEqual(hourTicks(small), ["00", "06", "12", "18", "24"]);
 assert.deepEqual(hourTicks(medium), everyThreeHours);
 assert(!medium.texts.includes("Завтра"));
 assert.equal(medium.imageSizes[1].w, 292 - 20 - 51 - 8);
-const rangeRow = medium.root._children.find(s => s._children[0]?._children.some(item => item._texts.some(t => t.text === ranges[0])));
-assert.deepEqual(rangeRow._spacers, [undefined, undefined]);
-assert.equal(rangeRow._children[0]._children[0]._texts[0].font.size, 12);
+const rangeRow = medium.root._children.at(-1)._children[0];
+assert(findRenderedText(rangeRow, "сьог.:"));
+assert(!medium.texts.includes("зав.:"));
+assert.equal(findRenderedText(rangeRow, ranges[0]).font.size, 12);
 assert(medium.root._spacers.includes(7));
 assert.deepEqual([medium.root.backgroundColor.light.args[0], medium.root.backgroundColor.dark.args[0]],
   ["#F8F8FA", "#222327"]);
@@ -287,7 +289,15 @@ for (const range of tomorrowRanges) {
   assert.equal(findRenderedText(right, range).font.size, 16);
   assert(!findRenderedText(left, range));
 }
-fixture["20.1"].tomorrow = { ...continuous.tomorrow, status: "WaitingForSchedule", slots: [] };
+const mediumBoth = await run(code, "Medium: два дні на вузькому iPhone", {
+  ...largeOptions, family: "medium", screen: { width: 320, height: 568 },
+});
+const [mediumToday, mediumTomorrow] = mediumBoth.root._children.at(-1)._children;
+assert(findRenderedText(mediumToday, "сьог.:"));
+assert(findRenderedText(mediumTomorrow, "зав.:"));
+assert.deepEqual(mediumBoth.texts.filter(t => t.includes("–")), [...ranges, ...tomorrowRanges]);
+assert.deepEqual(hourTicks(mediumBoth), everyThreeHours);
+fixture["20.1"].tomorrow = waitingTomorrow;
 const expanded = await run(code, "Large: збільшені інтервали за сьогодні", largeOptions);
 assert.equal(findRenderedText(expanded.root, "Сьогодні світла не буде:").font.size, 15);
 for (const range of ranges) assert.equal(findRenderedText(expanded.root, range).font.size, 19);
@@ -303,8 +313,13 @@ const ipadMedium = await run(code, "iPad Medium: ширина полотна", {
 assert.equal(ipadMedium.imageSizes[1].w, 226.5);
 assert.deepEqual(hourTicks(ipadMedium), everyThreeHours);
 assert(ipadMedium.root._spacers.includes(7));
-assert(ipadMedium.root._children.at(-1)._texts.some(t => t.text === "v" + version));
-assert(medium.root._children.at(-1)._texts.some(t => t.text === "v" + version));
+for (const widget of [medium, ipadMedium, mediumBoth]) {
+  const metadata = widget.root._children[0]._children[1]._children[0];
+  assert.match(metadata._texts[0].text, /оновлено \d{2}:\d{2}$/);
+  assert.equal(metadata._texts[1].text, "· v" + version);
+  assert.equal(metadata._texts[1].font.size, metadata._texts[0].font.size);
+  assert(!findRenderedText(widget.root._children.at(-1), "· v" + version));
+}
 assert(!small.texts.some(t => t.startsWith("v" + version)));
 const ipadLarge = await run(code, "iPad Large: шкала та збільшені інтервали", {...ipadOptions, family: "large"});
 assert.deepEqual(barWidths(ipadLarge), [197.5, 197.5]);
@@ -322,7 +337,6 @@ assert(ipadXL.texts.includes("Завтра") && ipadXL.texts.includes("v" + vers
 assert(ipadXL.texts.includes("Сьогодні світла не буде: (10 год 30 хв)"));
 assert.deepEqual(ipadXL.texts.filter(t => t.startsWith("(")), ["(3 год)", "(6 год)", "(1 год 30 хв)"]);
 assert(!ipadXL.texts.some(t => t.startsWith("Завтра світла не буде:")));
-fixture["20.1"].tomorrow = continuous.tomorrow;
 fixture["20.1"].today.slots.unshift({ start: 0, end: 60, type: "Definite" });
 const dense = await run(code, "Більше трьох інтервалів у Small", {family: "small", widgetParameter: "20.1|Дім"});
 assert(dense.texts.includes("+1"));
@@ -331,11 +345,11 @@ fixture["20.1"].today.slots.push({ start: 540, end: 600, type: "Definite" });
 const denseMedium = await run(code, "Medium: п’ять інтервалів, один рядок і версія",
   {family: "medium", widgetParameter: "20.1|Дім", screen: { width: 320, height: 568 }});
 assert.deepEqual(denseMedium.texts.filter(t => t.includes("–")), ["00:00–01:00", ranges[0], "09:00–10:00"]);
-const mediumFooter = denseMedium.root._children.at(-2)._children[0];
+const mediumFooter = denseMedium.root._children.at(-1)._children[0];
 assert.equal(mediumFooter._layout, "h");
-assert.equal(mediumFooter._children.length, 3);
+assert.equal(mediumFooter._children.length, 4);
 assert(mediumFooter._texts.some(t => t.text === "+2"));
-assert(denseMedium.root._children.at(-1)._texts.some(t => t.text === "v" + version));
+assert(findRenderedText(denseMedium.root._children[0], "· v" + version));
 fixture["20.1"].tomorrow = day(tomorrow, [{ start: 180, end: 225, type: "Definite" }]);
 const denseXL = await run(code, "iPad Extra Large: ліве вирівнювання і підсумки за два дні", {
   ...ipadOptions, family: "extraLarge",

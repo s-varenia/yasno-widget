@@ -24,7 +24,7 @@ const CONFIG = {
 };
 // -----------------------------------------------------------
 
-const WIDGET_VERSION = "1.0.7";
+const WIDGET_VERSION = "1.0.8";
 
 const API = "https://app.yasno.ua/api/blackout-service/public/shutdowns";
 const YASNO_URL = "https://static.yasno.ua/kyiv/outages";
@@ -545,20 +545,32 @@ function addMore(row, count) {
   if (count > 0) addLine(row, "+" + count, Font.mediumSystemFont(10), P.muted);
 }
 
-function addCompactFooter(root, ranges, family, layout) {
+function addMediumFooter(root, days, layout) {
+  const list = root.addStack();
+  list.layoutVertically();
+  list.spacing = 1;
+  const rangeFont = Font.semiboldSystemFont(layout.rangeFont);
+  const labelFont = Font.semiboldSystemFont(10);
+  for (const [label, day] of days) {
+    const row = horizontal(list, 5);
+    const heading = row.addStack();
+    heading.size = new Size(31, 0);
+    addLine(heading, label, labelFont, P.muted);
+    const ranges = day?.ranges;
+    if (ranges?.length) {
+      for (const range of ranges.slice(0, 3)) addRange(row, range, rangeFont);
+      addMore(row, ranges.length - 3);
+    } else {
+      addLine(row, ranges ? "без відключень" : "графіка ще немає", labelFont, P.muted);
+    }
+    row.addSpacer();
+  }
+}
+
+function addCompactFooter(root, ranges, layout) {
   const shown = ranges.slice(0, 3);
   const remaining = ranges.length - shown.length;
   const font = Font.semiboldSystemFont(layout.rangeFont);
-  if (family === "medium") {
-    const row = horizontal(root);
-    row.addSpacer();
-    const centered = horizontal(row, 8);
-    for (const range of shown) addRange(centered, range, font);
-    addMore(centered, remaining);
-    row.addSpacer();
-    return;
-  }
-
   const list = root.addStack();
   list.layoutVertically();
   list.spacing = 1;
@@ -627,17 +639,23 @@ function addLargeFooter(root, days, family, layout, contentWidth, dimensions) {
   }
 }
 
-function addVersionFooter(root, family) {
+function addVersionFooter(root) {
   const row = horizontal(root);
   row.addSpacer();
-  addLine(row, "v" + WIDGET_VERSION, Font.regularSystemFont(family === "medium" ? 9 : 10), P.muted2);
+  addLine(row, "v" + WIDGET_VERSION, Font.regularSystemFont(10), P.muted2);
 }
 
 async function buildWidget(view, family, accessory = false, refreshFeedback = null) {
   const dimensions = widgetDimensions(family);
   const layout = { ...LAYOUTS[family] };
+  const isNotice = view.kind === "notice";
+  const medium = family === "medium";
+  const tomorrow = medium && !isNotice && view.footer.find(day => day.day === "Завтра");
   if (family === "medium" && dimensions.height <= 148) {
     Object.assign(layout, { icon: 28, pad: 10, gap: 3, bannerFont: 12, bannerPadY: 4, tlSpacing: 0 });
+  }
+  if (tomorrow) {
+    Object.assign(layout, { icon: 28, gap: 3, bannerFont: 12, bannerPadY: 3, tlSpacing: 0, axisFont: 8, barHeight: 9, rangeFont: 11 });
   }
   const smallHome = family === "small" && !accessory;
   if (smallHome && dimensions.height <= 141) {
@@ -654,7 +672,8 @@ async function buildWidget(view, family, accessory = false, refreshFeedback = nu
   const now = Date.now();
   const refresh = refreshFeedback?.until ?? now + CONFIG.cacheMinutes * 60000;
   root.refreshAfterDate = new Date(view.banner && view.banner.eventTs > now ? Math.min(refresh, view.banner.eventTs) : refresh);
-  root.setPadding(layout.pad, layout.pad, layout.pad, layout.pad);
+  const verticalPad = tomorrow && dimensions.height <= 148 ? 7 : layout.pad;
+  root.setPadding(verticalPad, layout.pad, verticalPad, layout.pad);
   root.spacing = 0;
   root.backgroundColor = P.background;
   root.url = YASNO_URL;
@@ -664,11 +683,15 @@ async function buildWidget(view, family, accessory = false, refreshFeedback = nu
   const address = top.addStack();
   address.layoutVertically();
   address.spacing = 1;
-  const isNotice = view.kind === "notice";
   const titleSize = isNotice && family === "small" ? 14 : layout.titleFont;
   addLine(address, view.title, Font.boldSystemFont(titleSize), P.text, isNotice ? 2 : 1);
   const subtitle = family === "small" && !isNotice ? view.compactSubtitle : view.subtitle;
-  if (subtitle && !(isNotice && family === "small" && view.title === "Адресу не вказано")) {
+  if (medium) {
+    const meta = horizontal(address, 3);
+    const metaFont = Font.regularSystemFont(layout.subFont);
+    if (subtitle) addLine(meta, subtitle, metaFont, P.muted, 1, 0.7);
+    addLine(meta, (subtitle ? "· " : "") + "v" + WIDGET_VERSION, metaFont, P.muted2, 1, 1);
+  } else if (subtitle && !(isNotice && family === "small" && view.title === "Адресу не вказано")) {
     if (smallHome) {
       root.addSpacer(2);
       addLine(root, subtitle, Font.regularSystemFont(layout.subFont), P.muted, 1, 0.72);
@@ -694,14 +717,14 @@ async function buildWidget(view, family, accessory = false, refreshFeedback = nu
     root.addSpacer(layout.gap);
     await addTimeline(root, view, family, layout, contentWidth);
   }
-  const showCompactRanges = !accessory && !isNotice && !detailed &&
-    view.footer[0]?.day === "Сьогодні" && view.footer[0].ranges.length > 0;
+  const today = isNotice ? undefined : view.footer.find(day => day.day === "Сьогодні");
+  const showCompactRanges = !accessory && !detailed && today?.ranges.length > 0;
   const showLargeFooter = detailed && !isNotice && view.footer.length > 0;
   if (showLargeFooter) root.addSpacer(dimensions.height >= 325 ? 12 : 7);
-  else if (showCompactRanges) root.addSpacer(family === "medium" ? 7 : 3);
+  else if (medium && (today || tomorrow)) root.addSpacer(tomorrow ? 5 : 7);
+  else if (showCompactRanges) root.addSpacer(3);
   else if (isNotice) root.addSpacer(detailed ? 6 : 3);
-  const showVersion = family !== "small";
-  if (!showVersion) root.addSpacer();
+  if (family === "small") root.addSpacer();
 
   if (isNotice) {
     const note = root.addStack();
@@ -713,12 +736,16 @@ async function buildWidget(view, family, accessory = false, refreshFeedback = nu
     }
   } else if (showLargeFooter) {
     addLargeFooter(root, view.footer, family, layout, contentWidth, dimensions);
+  } else if (medium && (today || tomorrow)) {
+    const days = [["сьог.:", today]];
+    if (tomorrow) days.push(["зав.:", tomorrow]);
+    addMediumFooter(root, days, layout);
   } else if (showCompactRanges) {
-    addCompactFooter(root, view.footer[0].ranges, family, layout);
+    addCompactFooter(root, today.ranges, layout);
   }
-  if (showVersion) {
+  if (detailed) {
     root.addSpacer();
-    addVersionFooter(root, family);
+    addVersionFooter(root);
   }
   return root;
 }

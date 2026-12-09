@@ -29,7 +29,8 @@ If the **Parameter** keyboard does not accept Cyrillic, type the value in Notes 
 ## Read the widget
 
 - Red marks scheduled outages, green marks periods with no scheduled outage, and gray marks missing or unknown data. Times are shown in Kyiv time.
-- On iPad, **Extra Large** shows the total outage time for the day and the duration of each displayed outage. Medium, Large, and Extra Large show the version number at the bottom.
+- On iPad, **Extra Large** shows the total outage time for the day and the duration of each displayed outage. Medium shows the version beside the update time. Large and Extra Large show it at the bottom.
+- **Medium** shows today's and tomorrow's outages on separate lines when tomorrow's schedule is available. `+N` counts additional intervals for that day.
 - The widget caches schedules for 10 minutes. On supported Scriptable versions, the ↻ button requests the schedule from YASNO immediately. It shows ✓ or ! after the request. iOS may delay the redraw or changes to the system countdown label.
 
 ## Develop and release
@@ -51,11 +52,11 @@ node scripts/build.mjs
 node tests/widget.test.mjs --dist
 ```
 
-To release an update, change `WIDGET_VERSION` in `src/yasno-widget.js` and the version shown in the preview. After the first push to `main`, push the tag for the widget version. The initial release tag is `v1.0.7`.
+To release an update, change `WIDGET_VERSION` in `src/yasno-widget.js` and the version shown in the preview. After pushing `main`, push the tag for the widget version, for example `v1.0.8`.
 
 ```sh
-git tag v1.0.7
-git push origin v1.0.7
+git tag v1.0.8
+git push origin v1.0.8
 ```
 
 GitHub Actions runs checks on `main` and on pull requests. When you push a tag, it runs the tests again, checks that the tag matches `WIDGET_VERSION`, and publishes all three `.js` files to GitHub Releases. The readable `yasno-widget.js` has a settings section for manual installations.
