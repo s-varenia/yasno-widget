@@ -327,6 +327,24 @@ assert.deepEqual(hourTicks(ipadLarge), ["00", "06", "12", "18", "24"]);
 for (const range of ranges) assert.equal(findRenderedText(ipadLarge.root, range).font.size, 19);
 assert(!ipadLarge.texts.some(t => t.startsWith("(")));
 assert(ipadLarge.texts.includes("v" + version));
+const originalSchedule = fixture["20.1"];
+fixture["20.1"] = {
+  ...originalSchedule,
+  today: { ...originalSchedule.today, status: "NoOutages", slots: [] },
+  tomorrow: day(tomorrow, [{ start: 120, end: 450, type: "Definite" }]),
+};
+const ipadMiniLarge = await run(code, "iPad mini Large: завтрашнє відключення і таймер в одному рядку", {
+  ...ipadOptions, family: "large", screen: { width: 744, height: 1133 },
+});
+const countdownText = "Без світла завтра з 02:00 через";
+const countdownBanner = ipadMiniLarge.root._children.find(stack => findRenderedText(stack, countdownText));
+assert.equal(countdownBanner._children.length, 1);
+const countdownRow = countdownBanner._children[0];
+assert.equal(countdownRow._texts[0].font.size, 13.5);
+const countdownTimer = countdownRow._children[0]._dates[0];
+assert.equal(countdownTimer.font.size, 13.5);
+assert(countdownTimer.timer);
+fixture["20.1"] = originalSchedule;
 const ipadXL = await run(code, "iPad Extra Large: широке полотно в альбомній орієнтації", {
   ...ipadOptions, family: "extraLarge", screen: { width: 1024, height: 768 },
 });

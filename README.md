@@ -4,7 +4,7 @@
 
 Віджет для iPhone та iPad показує планові відключення в Києві за даними YASNO. Шкала відображає графік, а фактичний стан електропостачання може відрізнятися. Натискання на віджет відкриває [сторінку графіків YASNO](https://static.yasno.ua/kyiv/outages).
 
-![Віджет YASNO у чотирьох розмірах на iPad mini](preview/ipad-mini-preview.png)
+![Віджет YASNO у чотирьох розмірах на iPad mini](preview/readme-preview.png)
 
 ## Встановлення з автоматичними оновленнями
 
@@ -39,7 +39,7 @@
 | --- | --- |
 | [src/yasno-widget.js](src/yasno-widget.js) | Вихідний код віджета |
 | [src/yasno-widget-loader.js](src/yasno-widget-loader.js) | Завантажувач для Scriptable |
-| [preview/index.html](preview/index.html) | Локальний макет із демонстраційними даними. Відкрийте файл у браузері |
+| [preview/yasno-widgets.figcraft](preview/yasno-widgets.figcraft) | Редагований макет віджета у FigCraft |
 | [tests/widget.test.mjs](tests/widget.test.mjs) | Тести з імітацією Scriptable, YASNO та GitHub |
 | [scripts/build.mjs](scripts/build.mjs) | Підготовка звичайного скрипта, мінімізованого скрипта й завантажувача в `dist/` |
 | [.github/workflows/widget.yml](.github/workflows/widget.yml) | Перевірки й публікація релізу |

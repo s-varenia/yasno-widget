@@ -24,7 +24,7 @@ const CONFIG = {
 };
 // -----------------------------------------------------------
 
-const WIDGET_VERSION = "1.0.8";
+const WIDGET_VERSION = "1.0.9";
 
 const API = "https://app.yasno.ua/api/blackout-service/public/shutdowns";
 const YASNO_URL = "https://static.yasno.ua/kyiv/outages";
@@ -448,12 +448,13 @@ function horizontal(parent, spacing = 0) {
 function addBanner(root, banner, family, layout, contentWidth, now) {
   const small = family === "small";
   const hasTimer = banner.eventTs > now;
-  const stacked = hasTimer && (small || (family !== "medium" && contentWidth < 292 && banner.text.includes("завтра")));
+  const stacked = hasTimer && !layout.inlineBannerTimer &&
+    (small || (family !== "medium" && contentWidth < 292 && banner.text.includes("завтра")));
   const pill = root.addStack();
   pill.layoutVertically();
   pill.spacing = 0;
   const verticalPad = layout.bannerPadY ?? (small ? 5 : 6);
-  const horizontalPad = small ? 4 : 11;
+  const horizontalPad = layout.bannerPadX ?? (small ? 4 : 11);
   pill.setPadding(verticalPad, horizontalPad, verticalPad, horizontalPad);
   pill.cornerRadius = small ? 13 : 22;
   pill.backgroundColor = banner.off ? P.bannerOffBg : P.bannerBg;
@@ -473,7 +474,7 @@ function addBanner(root, banner, family, layout, contentWidth, now) {
     }
     // WidgetDate може розтягнутися на весь рядок і витіснити текст.
     const timerCell = timerRow.addStack();
-    timerCell.size = new Size(small ? 44 : 60, 0);
+    timerCell.size = new Size(layout.bannerTimerWidth ?? (small ? 44 : 60), 0);
     const timer = timerCell.addDate(new Date(banner.eventTs));
     timer.applyTimerStyle();
     timer.font = timerFont;
@@ -666,6 +667,9 @@ async function buildWidget(view, family, accessory = false, refreshFeedback = nu
   if (detailed && dimensions.isPad && family === "large") layout.rangeFont = 18;
   if (detailed && dimensions.height < 340) Object.assign(layout, { icon: 43, gap: 9, pad: 14 });
   if (detailed && dimensions.height < 325) Object.assign(layout, { gap: 7, tlSpacing: 3, barHeight: 17 });
+  if (family === "large" && dimensions.isPad && dimensions.width === 305.5) {
+    Object.assign(layout, { bannerFont: 13.5, bannerPadX: 8, bannerTimerWidth: 54, inlineBannerTimer: true });
+  }
 
   const contentWidth = dimensions.width - 2 * layout.pad;
   const root = new ListWidget();

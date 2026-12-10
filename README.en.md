@@ -4,7 +4,7 @@
 
 This iPhone and iPad widget shows scheduled power outages in Kyiv using data from YASNO. The schedule can differ from actual power availability. Tapping the widget opens the [YASNO outage schedule](https://static.yasno.ua/kyiv/outages).
 
-![YASNO widget in four sizes on iPad mini](preview/ipad-mini-preview.png)
+![YASNO widget in four sizes on iPad mini](preview/readme-preview.png)
 
 ## Install with automatic updates
 
@@ -39,7 +39,7 @@ If the **Parameter** keyboard does not accept Cyrillic, type the value in Notes 
 | --- | --- |
 | [src/yasno-widget.js](src/yasno-widget.js) | Widget source |
 | [src/yasno-widget-loader.js](src/yasno-widget-loader.js) | Scriptable loader |
-| [preview/index.html](preview/index.html) | Local preview with sample data. Open the file in a browser |
+| [preview/yasno-widgets.figcraft](preview/yasno-widgets.figcraft) | Editable widget mockup in FigCraft |
 | [tests/widget.test.mjs](tests/widget.test.mjs) | Tests with mocked Scriptable, YASNO, and GitHub |
 | [scripts/build.mjs](scripts/build.mjs) | Packages the readable script, minified script, and loader into `dist/` |
 | [.github/workflows/widget.yml](.github/workflows/widget.yml) | Checks and release publishing |
