@@ -4,6 +4,8 @@
 
 This iPhone and iPad widget shows scheduled power outages in Kyiv using data from YASNO. The schedule can differ from actual power availability. Tapping the widget opens the [YASNO outage schedule](https://static.yasno.ua/kyiv/outages).
 
+![YASNO widget in four sizes on iPad mini](preview/ipad-mini-preview.png)
+
 ## Install with automatic updates
 
 1. Install [Scriptable](https://apps.apple.com/app/id1405459188).
@@ -12,8 +14,6 @@ This iPhone and iPad widget shows scheduled power outages in Kyiv using data fro
 4. Add a Scriptable widget to the Home Screen. Under **Edit Widget**, select your script in the **Script** field and leave **Parameter** blank.
 
 The loader checks the [latest stable release](https://github.com/s-varenia/yasno-widget/releases/latest) when you run it manually. It downloads the compact `yasno-widget.min.js` and can use the readable file from an older release. On the Home Screen, it checks on first run and again when iOS runs the script at least 15 minutes after the last successful check. If a download or update fails, the loader tries the last working copy from this source.
-
-**Migrating from Gist.** Replace the contents of the old loader in Scriptable once and run it while online. Keep the script name so your existing widgets continue to use it. Your saved address and widget parameters carry over.
 
 **Manual installation.** You can install [yasno-widget.js](https://github.com/s-varenia/yasno-widget/releases/latest/download/yasno-widget.js) as a standalone script and replace it with the file from a new release when you want to update.
 
